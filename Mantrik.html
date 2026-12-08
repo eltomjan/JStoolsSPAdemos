@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+    <meta charset="UTF-8">
+    <title>Mantrik Professional Edition</title>
+    <style>
+        :root { --neon-green: #00ff00; --dark-bg: #050505; }
+        body { background: var(--dark-bg); color: var(--neon-green); font-family: 'Courier New', Courier, monospace; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; text-transform: uppercase; }
+        #monitor { width: 800px; border: 10px solid #333; padding: 30px; background: #000; box-shadow: inset 0 0 50px #003300; position: relative; }
+        #status { position: absolute; top: 10px; right: 20px; font-size: 0.8em; color: #008800; }
+        #translation { font-size: 1.2em; color: #aaa; margin-bottom: 40px; min-height: 1.2em; border-left: 4px solid #004400; padding-left: 15px; }
+        #display { font-size: 2.5em; line-height: 1.4; letter-spacing: 4px; min-height: 3em; }
+        .cursor { background: var(--neon-green); color: #000; animation: blink 0.5s infinite; }
+        @keyframes blink { 50% { opacity: 0; } }
+        .error-flash { animation: flash 0.1s steps(2) 2; }
+        @keyframes flash { from { background: #500; } to { background: #000; } }
+        .hidden-slot { color: #222; border-bottom: 2px solid #004400; }
+        .mastered { color: #fff; text-shadow: 0 0 10px #fff; }
+    </style>
+</head>
+<body id="body">
+
+<div id="monitor">
+    <div id="status">SENTENCE: <span id="s-idx">1</span> | LEVEL: <span id="s-lvl">0</span></div>
+    <div id="translation"></div>
+    <div id="display"></div>
+</div>
+
+<script>
+/** * KONFIGURACE - Zde můžeš měnit texty a obtížnost
+ */
+const CONFIG = {
+    lessons: [
+        { en: "In the beginning was the Word", cs: "Na počátku bylo Slovo" },
+        { en: "The light shines in the darkness", cs: "Světlo svítí v temnotě" },
+        { en: "The Word became flesh", cs: "Slovo se stalo tělem" }
+    ],
+    punishmentOnError: false, // Pokud mineš, level věty se sníží
+    showMistakeColor: true
+};
+
+class MantrikEngine {
+    constructor() {
+        this.currentIndex = 0;
+        this.masteryLevel = 2; // 0: Read, 1: Copy, 2: Partial, 3: Words, 4: Full Hidden
+        this.typedCount = 0;
+        this.errorCount = 0;
+        
+        this.displayEl = document.getElementById('display');
+        this.transEl = document.getElementById('translation');
+        this.lvlEl = document.getElementById('s-lvl');
+        this.idxEl = document.getElementById('s-idx');
+        
+        window.addEventListener('keydown', (e) => this.handleInput(e));
+        this.render();
+    }
+
+    getCurrent() { return CONFIG.lessons[this.currentIndex]; }
+
+    // Logika, co má být v daném levelu schované
+    shouldHide(char, index) {
+        if (char === " ") return false;
+        if (this.masteryLevel === 0 || this.masteryLevel === 1) return false;
+        if (this.masteryLevel === 2) return (index % 3 === 0); // Každé 3. písmeno
+        if (this.masteryLevel === 3) {
+            // Schová celá slova (jednoduchá logika podle délky slova)
+            return index % 5 !== 0; 
+        }
+        if (this.masteryLevel === 4) return true; // Totální tma
+        return false;
+    }
+
+    render() {
+        const sentence = this.getCurrent().en;
+        this.transEl.innerText = this.getCurrent().cs;
+        this.lvlEl.innerText = this.masteryLevel;
+        this.idxEl.innerText = this.currentIndex + 1;
+
+        let html = "";
+        let targetChars = [];
+
+        for (let i = 0; i < sentence.length; i++) {
+            const char = sentence[i];
+            const isHidden = this.shouldHide(char, i);
+
+            if (isHidden) {
+                targetChars.push({ char: char, index: i });
+                const progressIdx = targetChars.length - 1;
+                
+                if (progressIdx < this.typedCount) {
+                    html += `<span class="mastered">${char}</span>`;
+                } else if (progressIdx === this.typedCount) {
+                    html += `<span class="cursor">_</span>`;
+                } else {
+                    html += `<span class="hidden-slot">_</span>`;
+                }
+            } else {
+                // Písmeno je vidět (buď fixně nebo v Levelu 0/1)
+                // V Levelu 1 ale musíme taky "ťukat" všechna písmena
+                if (this.masteryLevel <= 1) {
+                   if (i < this.typedCount) html += `<span class="mastered">${char}</span>`;
+                   else if (i === this.typedCount) html += `<span class="cursor">${char}</span>`;
+                   else html += `<span>${char}</span>`;
+                } else {
+                   html += `<span>${char}</span>`;
+                }
+            }
+        }
+
+        // Speciální stav pro Level 0 - jen ukázka
+        if (this.masteryLevel === 0) {
+            this.displayEl.innerHTML = sentence + "<br><br><small>[ STISKNI KLÁVESU PRO START ]</small>";
+            return;
+        }
+
+        this.displayEl.innerHTML = html;
+    }
+
+    handleInput(e) {
+        if (e.key.length > 1) return;
+        const sentence = this.getCurrent().en;
+
+        // Level 0: Stačí stisknout cokoliv
+        if (this.masteryLevel === 0) {
+            this.masteryLevel = 1;
+            this.render();
+            return;
+        }
+
+        // Určení cílového znaku
+        let targetChar = "";
+        if (this.masteryLevel === 1) {
+            targetChar = sentence[this.typedCount];
+        } else {
+            // Najdeme n-tý skrytý znak
+            let hiddens = [];
+            for(let i=0; i<sentence.length; i++) {
+                if(this.shouldHide(sentence[i], i)) hiddens.push(sentence[i]);
+            }
+            targetChar = hiddens[this.typedCount];
+        }
+
+        if (e.key.toLowerCase() === targetChar.toLowerCase()) {
+            this.typedCount++;
+            
+            // Kontrola konce
+            let totalToType = (this.masteryLevel === 1) ? sentence.length : 
+                [...sentence].filter((c, i) => this.shouldHide(c, i)).length;
+
+            if (this.typedCount >= totalToType) {
+                this.nextLevel();
+            }
+        } else {
+            this.triggerError();
+        }
+        this.render();
+    }
+
+    triggerError() {
+        document.getElementById('body').classList.add('error-flash');
+        setTimeout(() => document.getElementById('body').classList.remove('error-flash'), 200);
+        
+        if (CONFIG.punishmentOnError && this.masteryLevel > 1) {
+            this.masteryLevel--; // Při chybě se věta "zviditelní"
+        }
+        this.typedCount = 0; // Restart pokusu o větu
+    }
+
+    nextLevel() {
+        this.typedCount = 0;
+//        this.masteryLevel++;
+        
+//        if (this.masteryLevel > 4) {
+//            this.masteryLevel = 0;
+            this.currentIndex = (this.currentIndex + 1) % CONFIG.lessons.length;
+//            alert("Věta zvládnuta! Jdeme na další.");
+//        }
+    }
+}
+
+const game = new MantrikEngine();
+</script>
+</body>
+</html>

@@ -83,6 +83,14 @@ body { background: #000; color: var(--neon); font-family: 'Courier New', monospa
     <div id="start-screen">
         <button id="start-btn">START [ . ]</button>
         <div class="hint">Tečka zahájí • Enter zrychlí náhled<br>Tečka v náhledu = START DRILL</div>
+
+    <div style="margin-top: 40px; border-top: 1px dashed #444; padding-top: 20px;">
+        <h3 style="color: #888;">EDITACE DAT (CSV do/z Excelu)</h3>
+        <textarea id="data-edit" style="width: 100vw; height: 150px; background: #111; color: #aaa; border: 1px solid #333; font-family: monospace; font-size: 12px;" placeholder="Angličtina [TAB] Čeština"></textarea>
+        <br>
+        <button onclick="importData()" style="margin-top:10px; cursor:pointer;">AKTUALIZOVAT DATA</button>
+        <button onclick="saveSelf()" style="margin-top:10px; cursor:pointer; background: #444; color: white;">ULOŽIT DO HTML SOUBORU</button>
+      </div>
     </div>
 
     <div id="monitor">
@@ -103,7 +111,8 @@ body { background: #000; color: var(--neon); font-family: 'Courier New', monospa
     </div>
 
     <script>
-const Bible = [["A bird in the hand is worth two in the bush"],["A blessing in disguise"],["A dime a dozen"],
+//<$$generated$$>
+let Bible = ["en",["A bird in the hand is worth two in the bush"],["A blessing in disguise"],["A dime a dozen"],
 ["A gift from the gods"],["A little bird told me."],["A little learning is a dangerous thing"],["A load of rubbish"],
 ["A mine of information"],["A needle in a haystack"],["A nervous wreck"],["A penny for your thoughts"],
 ["A penny saved is a penny earned"],["A perfect storm"],["A picture is worth 1000 words"],["A safe bet"],
@@ -158,7 +167,7 @@ const Bible = [["A bird in the hand is worth two in the bush"],["A blessing in d
 ["It ain't over till the fat lady sings"],["It cost me an arm and a leg"],["It doesn't make any difference."],
 ["It doesn't ring a bell."],["It is a poor workman who blames his tools"],["It is always darkest before the dawn"],
 ["It takes one to know one"],["It takes two to tango"],["It ́s not good crying over spilt milk."],["It's a piece of cake"],
-["It's a storm in teacup."],["It's about as broad as it's long"],["It's all Greek tome."],["It's always darkest before the dawn."],
+["It's a storm in a teacup."],["It's about as broad as it's long"],["It's all Greek to me."],["It's always darkest before the dawn."],
 ["It's my turn."],["It's none of your business."],["It's not my cup of tea."],["It's not rocket science"],
 ["It's raining cats and dogs"],["It's raining cats and dogs."],["It’s a mixed blessing"],["Jump on the bandwagon"],["Keep left"],
 ["Keep right"],["Keep to the right"],["Keep trying"],["Kill two birds with one stone"],["Kill two birds with one stone."],
@@ -185,7 +194,7 @@ const Bible = [["A bird in the hand is worth two in the bush"],["A blessing in d
 ["Speak of the devil"],["Spill the beans"],["Take a rain check"],["Take forty winks"],["Take it with a grain of salt"],
 ["Take the reins"],["Takes one to know one."],["Taste your own medicine."],["That ship has sailed"],
 ["That's a different kettle of fish."],["That's a good idea."],["That's about the limit."],["That's the last straw"],
-["That’s not my cup of tea"],["The apple of discort"],["The appleof discort"],["The back of beyond"],
+["That’s not my cup of tea"],["The apple of discort"],["The back of beyond"],
 ["The ball is in your court"],["The best of both worlds"],["The best thing since sliced bread"],["The common knowledge"],
 ["The devil is in the details"],["The early bird gets the worm"],["The elephant in the room"],["The lion's share"],
 ["The moment of truth"],["The pot calling the kettle black"],["The rat race"],["The whole nine yards"],
@@ -200,7 +209,7 @@ const Bible = [["A bird in the hand is worth two in the bush"],["A blessing in d
 ["To eat like a bird"],["To eat like a horse"],["To eat like a pig"],["To feel blue"],["To feel blue."],
 ["To feel something in one's bones."],["To get bent out of shape"],["To get the chop"],["To go the dogs."],
 ["To have a lot on one's plate"],["To have goose pimples/bumps."],["To have heart in mouth."],
-["To have one's fingers in many pies"],["To hold one's tongue"],["To keep in the dark"],["To kick the bucket"],
+["To have one's fingers in many pies"],["To hold one's tongue"],["To keep in the dark"],
 ["To kick the bucket."],["To knock your soft off"],["To lead someone by the nose"],["To lend someone an ear"],
 ["To lend someone an ear."],["To lose heart."],["To make a mountain out of a molehill."],["To make matters worse"],
 ["To promise the Moon."],["To pull one's leg"],["To push up daisies"],["To push up daisies."],["To see red"],
@@ -223,7 +232,7 @@ const Bible = [["A bird in the hand is worth two in the bush"],["A blessing in d
 ["You knowwhat they say."],["You may leave now to carry on your duty"],["You'll laugh on the other side of your face."],
 ["You're barking up the wrong tree."],["You're kidding"],["You're welcome"],["Your guess is as good as mine"],
 ["Your letter in hand"],["keep the change"],["not at all"],["what is it"]];
-const Ekumenka = [["Lepší vrabec v hrsti nežli holub na střeše"],["Štěstí v neštěstí"],["Něco obyčejného, běžného"],
+let Ekumenka = [["Lepší vrabec v hrsti nežli holub na střeše"],["Štěstí v neštěstí"],["Něco obyčejného, běžného"],
 ["dar od boha; nečekaná výhoda"],["Štěbetají si to vrabci na střeše."],["Ze všeho nejhorší jsou amatéři"],
 ["snůška nesmyslů (žvástů)"],["chodící kniha;všechno ví"],["jehla v kupce sena"],["uzlíček nervů;nervák"],
 ["Řekni mi, co si myslíš"],["Co ušetřím, nemusím vydělat"],["Horší to už být nemohlo"],["Jeden obrázek řekne víc než tisíc slov"],
@@ -320,7 +329,7 @@ const Ekumenka = [["Lepší vrabec v hrsti nežli holub na střeše"],["Štěst�
 ["My o vlku..."],["Vyklopit něco (=prozradit tajemství)"],["Odložit něco na později"],["Dát si dvacet."],
 ["Brát něco se špetkou soli"],["převzít vedení"],["Ty máš co říkat. / Kdo to říká, ten to je."],["Spadnout do vlastní jámy."],
 ["Pozdě honit bycha"],["To je něco jiného. / To je jiná káva."],["To je dobrý nápad."],["To je totální nestydatost."],
-["Už toho mám dost, ztratil jsem trpělivost"],["to není můj šálek čaje; to není nic pro mě"],["kámen úrazu"],["kámen úrazu"],
+["Už toho mám dost, ztratil jsem trpělivost"],["to není můj šálek čaje; to není nic pro mě"],["kámen úrazu"],
 ["zapadákov"],["Míč je teď na tvé straně"],["Ideální situace, nejlepší varianta"],["Geniální vynález"],["všeobecné znalosti"],
 ["Ďábel tkví v detailech"],["Ranní ptáče dál doskáče"],["Problém, o kterém nikdo nechce mluvit"],["největší podíl"],
 ["okamžik pravdy"],["Kritizovat někoho a přitom nebýt o nic lepší"],["pachtění se za penězi"],["Celou cestu/dobu; všechno"],
@@ -338,8 +347,7 @@ const Ekumenka = [["Lepší vrabec v hrsti nežli holub na střeše"],["Štěst�
 ["jíst jako vrabec; jíst málo"],["jíst hodně"],["neumět se chovat u stolu; jíst jako prase"],["mít deprese"],["Mít deprese."],
 ["Cítit to v kostech."],["Naštvat se"],["být propuštěn"],["Jít od desíti k pěti."],
 ["mít toho příliš mnoho 'na talíři', pouštět se do hodně věcí"],["Mít husí kůži. Opupínkovat se."],["Být extrémně vyděšený."],
-["dělat mnoho různých věcí najednou"],["držet jazyk za zuby"],["někomu něco zatajit"],["zaklepat bačkorami; zemřít"],
-["Zemřít."],["vyrazit dech"],["vodit někoho za nos"],["poslouchat někoho"],["Naslouchat někomu."],["Ztratit odvahu."],
+["dělat mnoho různých věcí najednou"],["držet jazyk za zuby"],["někomu něco zatajit"],["zaklepat bačkorami; zemřít"],["vyrazit dech"],["vodit někoho za nos"],["poslouchat někoho"],["Naslouchat někomu."],["Ztratit odvahu."],
 ["Dělat z komára velblouda."],["Zhoršit nějaký problém"],["Slibem nezarmoutíš."],["táhnout někoho za nos, natahovat"],
 ["být po smrti"],["Být po smrti."],["vidět rudě; být rozzuřený"],["jít na dračku"],["Jde to na dračku."],
 ["vykecat něco, prozradit tajemství"],["chodit kolem po špičkách; velice opatrně"],["Chodit okolo po špičkách / opatrně."],
@@ -361,7 +369,7 @@ const Ekumenka = [["Lepší vrabec v hrsti nežli holub na střeše"],["Štěst�
 ["Víš, co se říká."],["můžete teď odejít, pokračovat ve službě"],["On tě ten smích přejde."],["Pláčeš na špatném hrobě."],
 ["/slang/ Vy žertujete, děláte si legraci, srandu"],["jste vítán"],["Nemám ponětí"],["obdrželi jsme Váš dopis"],
 ["nechte si drobné (od cesty)"],["není zač"],["co je to ( hovorově	Co je? Co máš nového?)"]];
-
+//<$$generated$$>
 const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
 const mobileInput = document.getElementById('mobile-input');
 const monitor = document.getElementById('monitor');
@@ -371,7 +379,8 @@ const textArea = document.getElementById('text-area');
 const transMain = document.getElementById('translation-main');
 const scoreLabel = document.getElementById('score');
 
-const books = Bible;
+let lang2 = Bible[0];
+let books = Bible.slice(1);
 let BIBLE_DATA;
 let book = 0;
 let learned = [];
@@ -392,6 +401,7 @@ function pickVerses() {
     BIBLE_DATA = res;
 }
 pickVerses();
+refreshEditor();
 
 let level = 1;
 let currentIdx = 0;
@@ -436,7 +446,7 @@ async function runExposition() {
         if (skipExposition) break;
         const d = BIBLE_DATA[i];
         document.getElementById('index').innerText = d.ref;
-        transMain.innerText = d.cs;
+        transMain.innerText = d.cs.replace(/&#10;/g, '\n');
         textArea.innerText = d.en;
         sayEn(d.en);
         mobileInput.focus(); // Aby šla tečka hned na mobilu
@@ -454,7 +464,7 @@ function startDrill(say) {
     skipExposition = false;
     const d = BIBLE_DATA[currentIdx];
     document.getElementById('index').innerText = d.ref;
-    transMain.innerText = d.cs;
+    transMain.innerText = d.cs.replace(/&#10;/g, '\n');
 
     const text = d.en;
     // Level 1 začíná velmi zlehka
@@ -620,7 +630,7 @@ startBtn.addEventListener('click', startApp);
 document.addEventListener('touchstart', () => { if (!isBusy) mobileInput.focus(); });
 function sayEn(w) {
 	let m = new SpeechSynthesisUtterance(w);
-	m.lang='en';
+	m.lang = lang2;
 	let p = new Promise(resolve => {
     	m.onend = () => resolve();
   	});
@@ -647,6 +657,53 @@ const monitor = document.getElementById('monitor');
         monitor.style.width = idealWidth + "px";
     }
 }
-    </script>
+
+function refreshEditor() {
+    let tsv = `${lang2}\n`;
+    for (let i = 0; i < books.length; i++) {
+        tsv += books[i][0] + "\t" + (Ekumenka[i] || "") + "\n";
+    }
+    document.getElementById('data-edit').value = tsv;
+}
+
+function importData() {
+    const raw = document.getElementById('data-edit').value.trim();
+    if (!raw) return;
+
+    const lines = raw.split("\n");
+    const newBible = [];
+    const newEkumenka = [];
+
+    lines.forEach(line => {
+        const parts = line.split("\t");
+        if (parts.length >= 2) {
+            newBible.push([parts[0].trim()]);
+            newEkumenka.push([parts[1].trim()]);
+        } else {
+            lang2 = parts[0];
+        }
+    });
+
+    if (newBible.length > 0) {
+        books = newBible;
+        Bible = [lang2].concat(books);
+        Ekumenka = newEkumenka;
+        
+        pickVerses();
+    }
+}
+
+function saveSelf() {
+    importData();
+    const mark = "//<$$gene"+"rated$$>\n";
+    let html = document.documentElement.outerHTML.split(mark);
+    html[1] = `let Bible=${JSON.stringify(Bible)};\nlet Ekumenka =${JSON.stringify(Ekumenka)};\n`
+    const blob = new Blob([html.join(mark)], { type: 'text/html' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'IdiomyMantrik.htm';
+    a.click();
+}
+</script>
 </body>
 </html>

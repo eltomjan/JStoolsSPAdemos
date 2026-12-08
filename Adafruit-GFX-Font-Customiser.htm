@@ -152,6 +152,7 @@
 <body>
   <a href="https://github.com/tchapi/Adafruit-GFX-Font-Customiser"><img style="position: absolute; top: 0; right: 0; border: 0;" src="https://camo.githubusercontent.com/365986a132ccd6a44c23a9169022c0b5c890c387/68747470733a2f2f73332e616d617a6f6e6177732e636f6d2f6769746875622f726962626f6e732f666f726b6d655f72696768745f7265645f6161303030302e706e67" alt="Fork me on GitHub" data-canonical-src="https://s3.amazonaws.com/github/ribbons/forkme_right_red_aa0000.png"></a>
 
+  <canvas style="position: absolute;left: 50%; top: 0px;"></canvas>
   <h1 class="ui header">Adafruit GFX Pixel font customiser</h1>
   <p>
     <em>Created by <a href="https://github.com/tchapi">tchapi</a>, major improvements by <a href="https://github.com/cmarrin">cmarrin</a> and <a href="https://github.com/charno">charno</a> - Source code available on <a href="https://github.com/tchapi/Adafruit-GFX-Font-Customiser">Github</a>.</em>
@@ -164,7 +165,13 @@
       <div class="ui teal segment">
         <div class="ui form">
           <div class="field">
-            <label>Extract font from source</label>
+            <label style="display: flex; align-items: center">Extract font from source
+&nbsp;<button type="button" onclick="fillSelect()">Sys fonts</button>
+<select id="fontSelect" style="width: 28em">
+</select>
+<input type="number" value="8" style="width: 5em;">
+<input type="button" onclick='if(!document.querySelector("#extract").disabled)document.getElementsByTagName("textarea")[0].value=exportToGFXHeader(generateFontFromSystem({ fontFamily: getSelectedFontFamily(), heightPx: this.previousElementSibling.value, prah: 80 }));' value="Fill">
+            </label>
             <textarea id="source"></textarea>
           </div>
             <button class="ui button teal" id="extract"><i class="icon upload"></i> Extract</button>
@@ -392,6 +399,8 @@ function makeGlyphItem (n, w, h, char, adv, ow, oh, disabled) {
   buttonBar.append(makeUpDownButton('Base: '+oh, 'base', 'green', 60))
   buttonBar.append(makeUpDownButton('XOff: '+ow, 'xoff', 'blue', 60))
   buttonBar.append(makeUpDownButton('XAdv: '+adv, 'xadv', 'teal', 60))
+  buttonBar.append(makeUpDownButton('MidC', 'midcol', 'pink', 60))
+  buttonBar.append(makeUpDownButton('XOR', 'xor', 'red', 60))
   buttonBar.append(makeCheckButton('Disable', 'dis', 'yellow', 120, disabled))
 
   grid.append(buttonBar)
@@ -1077,6 +1086,180 @@ $(document).ready(function () {
     return false
   })
 
+function UnXorData(n, w, h)
+{
+  let res = [];
+  for(let y=0;y<h;y++)
+  {
+    if (!y) {
+      res.push(n.substr(0, w)); // keep 1st row intact
+      continue;
+    }
+    function xorRow(xoring, xored)
+    {
+      let res = [];
+      for(let i=0;i<xoring.length;i++)
+      {
+        res.push((xoring[i] == xored[i] ? '0' : '1'));
+      }
+      return res.join("");
+    }
+    const pos = y*w;
+    res.push(xorRow(res[res.length-1], n.substr(pos, w)));
+  }
+  return res.join("");
+}
+function xorH(n, w, h)
+{
+  let res = [];
+  for(let y=0;y<h;y++)
+  {
+    for(let x=0;x<w;x++)
+    {
+      let src = n.substr(x+(y*w), 1);
+      if(x) {
+        let prev = n.substr(x+(y*w)-1, 1);
+        res.push(((prev != src)*1).toString());
+      } else {
+        res.push(src);
+      }
+    }
+  }
+  return res.join('');
+}
+function UnXorH(n, w, h)
+{
+  let res = [];
+  for(let y=0;y<h;y++)
+  {
+    for(let x=0;x<w;x++)
+    {
+      let src = n.substr(x+(y*w), 1);
+      if(x) {
+        let prev = res.slice(-1);
+        res.push(((prev != src)*1).toString());
+      } else {
+        res.push(src);
+      }
+    }
+  }
+  return res.join('');
+}
+
+  $(document).on('click', '.xor-handler', function (e) {
+    const targetID = $(e.target).attr('id')
+    const table = $(e.target).parent().parent().parent().find('.table.glyph')
+    const width = parseInt(table.attr('data-w'))
+    const height = parseInt(table.attr('data-h'))
+    const dataPixels = table.attr('data-pixels')
+    const func = e.currentTarget.parentElement.childNodes[1];
+    if (!width || !height || dataPixels.length < width * height) return false;
+
+    let newPixels;
+    const funcs = "XOR|UnXOR".split('|');
+    const calls = [xorData,UnXorData,xorH,UnXorH];
+    let pos = funcs.indexOf(func.innerText);
+    if (targetID === 'xor-add') {
+      newPixels = (calls[pos])(dataPixels, width, height);
+    } else if (targetID === 'xor-remove') {
+      newPixels = (calls[pos+2])(dataPixels, width, height);
+    }
+    func.innerText = funcs[1-pos];
+    table.attr('data-pixels', newPixels)
+    setGlyphTable(table)
+    return false
+  })
+function findSameColGroup(pixels, w, h) {
+  // Rozdělíme bitmapu na sloupce [col0, col1, ..., colW-1]
+  const sloupce = Array.from({ length: w }, (_, x) => {
+    let s = '';
+    for (let y = 0; y < h; y++) s += pixels[y * w + x] || '0';
+    return s;
+  });
+
+  // Hledáme souvislé úseky stejných sloupců (preferujeme vnitřek 1 .. w-2)
+  for (let start = 1; start < w - 1; start++) {
+    let end = start;
+    while (end + 1 < w - 1 && sloupce[end + 1] === sloupce[start]) {
+      end++;
+    }
+    if (end - start + 1 >= 2) {
+      return { start, end, idxKeSmazani: start }; // alespoň 2 stejné -> smažeme jeden
+    }
+  }
+
+  // Případně i na krajích, pokud jsou alespoň 2 stejné
+  for (let start = 0; start < w; start++) {
+    let end = start;
+    while (end + 1 < w && sloupce[end + 1] === sloupce[start]) {
+      end++;
+    }
+    if (end - start + 1 >= 2) {
+      return { start, end, idxKeSmazani: start };
+    }
+  }
+
+  return null;
+}
+
+function midCol(pixels, w, h, direction) {
+  if (!w || !h) return { pixels, w };
+  const rows = Array.from({ length: h }, (_, y) => pixels.substr(y * w, w).split(''));
+
+  if (direction === 'remove') {
+    if (w <= 1) return { pixels, w };
+    const dup = findSameColGroup(pixels, w, h);
+    if (!dup) return { pixels, w }; // nejsou alespoň 2 stejné -> nic nemažeme
+
+    for (let y = 0; y < h; y++) {
+      rows[y].splice(dup.idxKeSmazani, 1);
+    }
+    let out = rows.map(r => r.join('')).join('');
+    const pad = out.length % 8;
+    if (pad) out += '0'.repeat(8 - pad);
+    return { pixels: out, w: w - 1 };
+  }
+
+  if (direction === 'add') {
+    const dup = findSameColGroup(pixels, w, h);
+    // Pokud nejsou alespoň 2 stejné sloupce, zduplikujeme prostřední sloupec
+    const cilX = dup ? dup.idxKeSmazani : Math.floor(w / 2);
+
+    for (let y = 0; y < h; y++) {
+      rows[y].splice(cilX, 0, rows[y][cilX]);
+    }
+    let out = rows.map(r => r.join('')).join('');
+    const pad = out.length % 8;
+    if (pad) out += '0'.repeat(8 - pad);
+    return { pixels: out, w: w + 1 };
+  }
+
+  return { pixels, w };
+}
+  $(document).on('click', '.midcol-handler', function (e) {
+    const targetID = $(e.target).attr('id')
+    const table = $(e.target).parent().parent().parent().find('.table.glyph')
+    const width = parseInt(table.attr('data-w'))
+    const height = parseInt(table.attr('data-h'))
+    const dataPixels = table.attr('data-pixels')
+    const valueDisplay = e.target.parentElement.parentElement;
+    let xadv = parseInt(table.attr('data-adv'))
+
+    if (!width || !height || dataPixels.length < width * height) return false;
+
+    newPixels = midCol(dataPixels, width, height, targetID.split('-')[1]);
+    xadv = xadv - width + newPixels.w;
+
+    table.attr('data-w', newPixels.w);
+    table.attr('data-pixels', newPixels.pixels);
+    table.attr('data-adv',xadv)
+    valueDisplay.querySelector('#col-value').innerText = "Cols: " + newPixels.w;
+    valueDisplay.querySelector('#xadv-value').innerText = "XAdv: " + xadv
+
+    setGlyphTable(table)
+    return false
+  })
+
   $(document).on('click', '.xadv-handler', function (e) {
     const targetID = $(e.target).attr('id')
     const table = $(e.target).parent().parent().parent().find('.table.glyph')
@@ -1466,5 +1649,311 @@ $(document).ready(function () {
   })
 })
 
+async function fillSelect() {
+    const sel = document.getElementById("fontSelect");
+    if (!sel) return;
+
+    if (!("queryLocalFonts" in window)) {
+        alert("Local Font Access API not supported !");
+        return;
+    }
+
+    try {
+        const fonts = await window.queryLocalFonts();
+
+        const families = [...new Set(fonts.map(f => f.family))]
+            .filter(Boolean)
+            .sort((a, b) => a.localeCompare(b, "cs"));
+
+        const currentValue = sel.value;
+        sel.innerHTML = "";
+
+        for (const family of families) {
+            const opt = document.createElement("option");
+            opt.value = family;
+            // Pro uvozovky u názvů s mezerami je lepší mít hodnotu čistou a v CSS/Canvasu ji ošetřit
+            opt.textContent = family;
+            if (family === currentValue) opt.selected = true;
+            sel.appendChild(opt);
+        }
+    } catch (err) {
+        alert("Font access denied.");
+    }
+}
+
+function getSelectedFontFamily() {
+    const sel = document.getElementById("fontSelect");
+    const nazev = sel && sel.value ? sel.value.trim() : "Verdana";
+    return `"${nazev.replace(/"/g, '\\"')}"`;
+}
+
+function generateWeights(scale) {
+    const stred = (scale - 1) / 2;
+    const weights = [];
+    let sum = 0;
+
+    for (let y = 0; y < scale; y++) {
+        const radek = [];
+        for (let x = 0; x < scale; x++) {
+            const dx = Math.abs(x - stred);
+            const dy = Math.abs(y - stred);
+            const vaha = Math.max(1, Math.round((scale - dx - dy) * 2));
+            radek.push(vaha);
+            sum += vaha;
+        }
+        weights.push(radek);
+    }
+    return { weights, sum };
+}
+
+function generateFontFromSystem(opts = {}) {
+    const fontFamily = opts.fontFamily || "Verdana, sans-serif";
+    let heightPx = opts.heightPx || 8;
+    const threshold = opts.threshold || 90; // Lower threshold preserves thin strokes
+    const scale = 6; // 4x supersampling for sharp edges without blurring
+    let tab = [];
+    for (let x = 32; x < 127; x++) tab.push(String.fromCharCode(x));
+    const chars = opts.chars || (
+        tab.join("") +
+        "ÁČĎÉĚÍŇÓŘŠŤÚŮÝŽáďěíňóřšťúůýž" // Czech accents
+    );
+    // Weights for 4x4 block (center has weight 4, edges 2, corners 1 -> sharpening)
+    const { weights, sum } = generateWeights(scale);
+
+    const canvas = document.getElementsByTagName("canvas")[0];
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
+    
+    const bigH = heightPx * scale;
+    canvas.width = bigH * 3;
+    canvas.height = bigH * 2;
+
+    // For 8px fonts, regular weight (normal) usually keeps letter interiors (e, a, s) more readable
+    const fontSpec = `${bigH}px ${fontFamily}`;
+    const output = {};
+
+    // Fixed vertical position to preserve the baseline of all characters
+    const drawY = Math.round(bigH * 0.35);
+    const baseCropTop = Math.round(bigH * 0.25); // removed
+
+    for (const ch of chars) {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.font = fontSpec;
+        ctx.textBaseline = "top";
+        ctx.fillStyle = "#000";
+
+        if (ch === " ") {
+            const w = Math.max(2, Math.round(heightPx * 0.4));
+            output[ch.charCodeAt(0)] = {
+                width: w,
+                height: 0,
+                grid: [] // Array.from({ length: heightPx }, () => Array(w).fill(0))
+            };
+            continue;
+        }
+
+        ctx.fillText(ch, bigH, drawY);
+        const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        const d = img.data;
+
+        // 1. Determine character width from all opaque pixels
+        let minX = canvas.width, maxX = -1;
+        let y2Y = [Number.MAX_SAFE_INTEGER, -1];
+        for (let y = 0; y < canvas.height; y++) {
+            for (let x = 0; x < canvas.width; x++) {
+                if (d[(y * canvas.width + x) * 4 + 3] > 20) {
+                    if (x < minX) minX = x;
+                    if (x > maxX) maxX = x;
+                    if (y < y2Y[0]) y2Y[0] = y;
+                    if (y > y2Y[1]) y2Y[1] = y;
+                }
+            }
+        }
+        y2Y[0] = Math.round(y2Y[0] / scale);
+        heightPx = y2Y[1] = Math.round(y2Y[1] / scale);
+
+        let code = ch.charCodeAt(0);
+        if (code > 127) code = chars.indexOf(ch) + 32;
+        if (maxX < minX) {
+            const w = Math.max(3, Math.round(heightPx * 0.6));
+            output[code] = {
+                width: w,
+                height: heightPx,
+                grid: Array.from({ length: heightPx }, () => Array(w).fill(0))
+            };
+            continue;
+        }
+
+        const w = Math.max(1, Math.ceil((maxX - minX + 1) / scale));
+
+        // Find phase offset (0..3 px) that gives the sharpest edges (highest variance from center)
+        let bestGrid = null;
+        let bestScore = -1;
+        const grids = { maxNo: 0 };
+
+        for (let offY = 0; offY < scale; offY++) {
+            for (let offX = 0; offX < scale; offX++) {
+                const grid = [];
+                let sharpnessScore = 0;
+
+                for (let y = 0; y <= heightPx; y++) {
+                    const row = [];
+                    const startY = /*baseCropTop +*/ offY + y * scale;
+
+                    for (let x = 0; x < w; x++) {
+                        const startX = minX - offX + x * scale;
+                        let weightedSum = 0;
+
+                        for (let by = 0; by < scale; by++) {
+                            for (let bx = 0; bx < scale; bx++) {
+                                const px = startX + bx;
+                                const py = startY + by;
+                                if (px >= 0 && px < canvas.width && py >= 0 && py < canvas.height) {
+                                    const alpha = d[(py * canvas.width + px) * 4 + 3];
+                                    weightedSum += alpha * weights[by][bx];
+                                }
+                            }
+                        }
+
+                        const value = weightedSum / sum; // 0–255
+                        // The further the value is from undecided 128, the sharper the grid alignment
+                        sharpnessScore += Math.abs(value - 128);
+                        const on = value >= threshold;
+                        row.push(on ? 1 : 0);
+                    }
+                    grid.push(row);
+                }
+
+                const isAllZero = grid.flat().every(item => item === 0);
+                if (!isAllZero) {
+                    const key = grid.flat().join("");
+                    if (grids[key]) {
+                        sharpnessScore = ++grids[key].no;
+                        if (bestScore < sharpnessScore) {
+                            bestScore = sharpnessScore;
+                            bestGrid = grid;
+                        }
+                    } else {
+                        grids[key] = { grid: grid, no: 1 };
+                        if (!bestGrid) bestGrid = grid;
+                    }
+                }
+            }
+        }
+
+        output[code] = { width: w, height: heightPx, grid: bestGrid };
+    }
+
+    ctx.fillText(chars.substr(chars.indexOf("@"), 4), 0, 55);
+
+    return output;
+}
+
+function exportToGFXHeader(fontObj, fontName = "MySmallFont", yAdvance = -1) {
+    // Sort characters by ASCII/Unicode code to get a contiguous range
+    const codes = Object.keys(fontObj)
+        .map(ch => parseInt(ch)) // .charCodeAt(0))
+        .sort((a, b) => a - b);
+
+    if (codes.length === 0) return "";
+
+    const first = codes[0];
+    const last = codes[codes.length - 1];
+
+    const bitmap = [];
+    const glyphs = [];
+    let currentOffset = 0;
+
+    let heightMax = 0;
+    for (let code = first; code <= last; code++) {
+        const ch = String.fromCharCode(code);
+        const charData = fontObj[code.toString()];
+        if (heightMax < charData.height) heightMax = charData.height;
+    }
+    for (let code = first; code <= last; code++) {
+        const ch = String.fromCharCode(code);
+        const charData = fontObj[code.toString()]; // fontObj[ch];
+
+        if (!charData || !charData.grid || charData.grid.length === 0) {
+            // Fill missing character in range with an empty glyph
+            glyphs.push({
+                bitmapOffset: currentOffset,
+                width: 0,
+                height: 0,
+                xAdvance: charData ? (charData.width || 4) : 4,
+                xOffset: 0,
+                yOffset: 0
+            });
+            continue;
+        }
+
+        let height = charData.height; // charData.grid.length;
+        const width = charData.width; // charData.grid[0].length;
+        const charBytes = [];
+
+        // Convert each character row separately (byte alignment per row)
+        let bits = charData.grid;
+        let shift = 0;
+        while (shift < bits.length && bits[shift].every(x => x == "0")) shift++;
+        if (shift) {
+            bits = bits.slice(shift);
+            height -= shift;
+        }
+        bits = bits.flat().join("");
+        let bit = 128;
+        let byte = 0;
+        for (let y = 0; y < height; y++) {
+            for (let x = 0; x < width; x++) {
+                if (bits[x + (y * width)] == '1') {
+                    byte |= bit;
+                }
+                bit >>= 1;
+                if (bit === 0) {
+                    charBytes.push(byte);
+                    byte = 0;
+                    bit = 128;
+                }
+            }
+        }
+        if (bit) {
+            charBytes.push(byte);
+        }
+
+        glyphs.push({
+            bitmapOffset: currentOffset,
+            width,
+            height,
+            xAdvance: (charData.width || width) + 1, // +1 px spacing after character
+            xOffset: 0,
+            yOffset: shift - (heightMax - 1) // -(height - 1) // Base offset for GFX
+        });
+        if (yAdvance < height) yAdvance = height;
+
+        bitmap.push(...charBytes);
+        currentOffset += charBytes.length;
+    }
+
+    const hexBytes = bitmap.map(b => "0x" + b.toString(16).padStart(2, "0").toUpperCase());
+    const glyphRows = glyphs.map((g, idx) => {
+        const ch = String.fromCharCode(first + idx);
+        const desc = ch.charCodeAt(0) >= 32 && ch.charCodeAt(0) < 127 ? `'${ch}'` : `0x${(first + idx).toString(16)}`;
+        return `  { ${g.bitmapOffset}, ${g.width}, ${g.height}, ${g.xAdvance}, ${g.xOffset}, ${g.yOffset} }${idx < glyphs.length - 1 ? "," : ""} // ${desc}`;
+    });
+
+    return [
+        `const uint8_t ${fontName}Bitmaps[] PROGMEM = {`,
+        `  ${hexBytes.join(", ")}`,
+        `};`,
+        ``,
+        `const GFXglyph ${fontName}Glyphs[] PROGMEM = {`,
+        ...glyphRows,
+        `};`,
+        ``,
+        `const GFXfont ${fontName} PROGMEM = {`,
+        `  (uint8_t  *)${fontName}Bitmaps,`,
+        `  (GFXglyph *)${fontName}Glyphs,`,
+        `  0x${first.toString(16).toUpperCase()}, 0x${last.toString(16).toUpperCase()}, ${yAdvance}`,
+        `};`
+    ].join("\n");
+}
 </script>
 </html>
